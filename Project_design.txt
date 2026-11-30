@@ -1,49 +1,63 @@
-Sending a message flow 
+Startup (each instance does this once)
 
-- Get user's 
-    - text 
-    - mode selection 
-    - recipient 
-        - get their public key's (n,e)
-
-- generate 
-    - p and q ( can do this at start up)
-    - N 
+- load keys from a file, or generate new ones if there are none
+    - key size is picked here (256 bits per prime -> 512 bit n, 512 per prime -> 1024 bit n)
+    - p and q
+        - random odd number with the top bit set, tested with miller rabin
+    - n
         - p * q
-    - O 
+    - phi
         - (p-1)(q-1)
-    - random E 
-        - such that 1 < e < O and gcd e,O = 1
-            - prime or extended 
-    - d 
-        - such that 1 < d < 0 and e * d is congruent 1 mod O 
+    - e
+        - 65537, needs gcd(e, phi) = 1, if not pick new p and q
+    - d
+        - such that 1 < d < phi and e * d is congruent 1 mod phi
+- public key is (n, e), shared with the other instances
+- private key is d, never leaves this instance
 
-- encrypt 
-    - convert message to a binary number 
-    - (number)^ E mod N
+Sending a message flow
 
-- Mode selection 
-    - output Feedback mode
-        -
-        
+- Get user's
+    - text
+    - mode selection (OFB or CFB)
+    - recipient
+        - get their public key (n, e)
+
+- encrypt (rsa only encrypts the session key, the mode encrypts the message)
+    - generate a random 32 byte session key K and a random 32 byte IV
+    - encrypt the message bytes with the chosen mode using K and IV
+    - encrypt K with rsa: ek = K^e mod n
+    - send mode, ek, IV and ciphertext to the recipient
+
+Receiving a message flow
+
+- recover K = ek^d mod n (convert back to exactly 32 bytes)
+- decrypt the ciphertext with the same mode using K and IV
+- show the message
+
+Mode selection (block function F = HMAC-SHA256 keyed with K, 32 byte blocks)
+    Output Feedback Mode
+        - O0 = IV, Oi = F(Oi-1), Ci = Pi xor Oi
+        - decrypt is the same operation
     Cipher Feedback Mode
-        -
+        - C0 = IV, Ci = Pi xor F(Ci-1)
+        - decrypt: Pi = Ci xor F(Ci-1)
+    - no padding needed, the last block is just cut short
 
 Website
-    select all the above
+    select
         recipient
-        key size
         message
         mode selection
-    
+    key size is not picked here, it comes from the recipient's key (set at their startup)
+
     get the recipients public key
 
-    encrypt the message using that 
-    static key size? 512 ? 
+    encrypt the message using that
 
     recipient on their own instance decrypts using their private key
 
 
 if have time
-using rnode and renticulum send the data over radio
+using rnode and reticulum send the data over radio
 
