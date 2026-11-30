@@ -44,8 +44,7 @@ def prime_generation(key_size):
     total = 0
     while True:
         p = secret.getrandbits(key_size)
-        if p % 2 == 0:
-            p += 1
+        p |= (1 << (key_size - 1)) | 1
         if miller_rabin(p):
             # print(f"Generated prime number p: {p}")
             # print(f"Total attempts to generate prime: {total}")
@@ -74,20 +73,29 @@ def mod_inverse(e, phi):
 
 
 def generate_keys(key_size):
-    p = prime_generation(key_size)
-    q = prime_generation(key_size)
-    n = p * q
-    phi = (p - 1) * (q - 1)
     e = 65537
-    if gcd(e, phi) != 1:
-        raise ValueError("e and φ(n) are not coprime.")
+    while True:
+        p = prime_generation(key_size)
+        q = prime_generation(key_size)
+        phi = (p - 1) * (q - 1)
+        if p != q and gcd(e, phi) == 1:
+            break
+    n = p * q
     d = mod_inverse(e, phi)
 
     return (e, d, n)
 
 # print(generate_keys(256))
 
-# these two are just temp for testing messages, will change to blocks soon
+# i need to split the message into chunks 64 bits long and then encrypt each chunk separately. It also needs to pad the message with zeros to make it a multiple of 64 bits long
+def message_preprocessing(message):
+    message_bytes = message.encode('utf-8')
+    message_int = int.from_bytes(message_bytes, 'big')
+    message_bin = bin(message_int)[2:]
+    message_bin = message_bin.zfill((len(message_bin) + 63) // 64 * 64)
+    chunks = [message_bin[i:i + 64] for i in range(0, len(message_bin), 64)]
+    return chunks
+
 def message_to_int(message):
     content = int.from_bytes(message.encode('utf-8'), 'big')
     return content
@@ -98,26 +106,28 @@ def int_to_message(content):
 
 #encrypt and decrypt fuctions
 def encrypt(message, e, n):
-    cyphertext = square_and_multiply(message, e, n)
-    return cyphertext
+    if message >= n:
+        raise ValueError("message too large for key")
+    return square_and_multiply(message, e, n)
 
-def decrypt(cypertext, d, n):
-    message = square_and_multiply(cypertext, d, n)
-    return message
+def decrypt(ciphertext, d, n):
+    return square_and_multiply(ciphertext, d, n)
 
 
 #sample loop to show how it works 
-def main():
-    e, d, n = generate_keys(256)
-    print(f"Public key: (e={e}, n={n})")
-    print(f"Private key: (d={d}, n={n})")
-    int_message = message_to_int("hello world")
-    print(int_message)
-    cyphertext = encrypt(int_message, e, n)
-    print(f"Encrypted message: {cyphertext}")
-    message_int = decrypt(cyphertext, d, n)
-    print(f"Decrypted message: {message_int}")
-    message = int_to_message(message_int)
-    print(message)
+# def main():
+#     e, d, n = generate_keys(256)
+#     print(f"Public key: (e={e}, n={n})")
+#     print(f"Private key: (d={d}, n={n})")
+#     int_message = message_to_int("hello world")
+#     print(int_message)
+#     cyphertext = encrypt(int_message, e, n)
+#     print(f"Encrypted message: {cyphertext}")
+#     message_int = decrypt(cyphertext, d, n)
+#     print(f"Decrypted message: {message_int}")
+#     message = int_to_message(message_int)
+#     print(message)
 
-main()
+# main()
+
+print(message_preprocessing("hello world, born not to die but to live, and to live forever."))

@@ -28,3 +28,22 @@ Sending a message flow
         
     Cipher Feedback Mode
         -
+
+Website
+    select all the above
+        recipient
+        key size
+        message
+        mode selection
+    
+    get the recipients public key
+
+    encrypt the message using that 
+    static key size? 512 ? 
+
+    recipient on their own instance decrypts using their private key
+
+
+if have time
+using rnode and renticulum send the data over radio
+
