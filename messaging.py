@@ -2,9 +2,9 @@ import secrets
 import RSA
 import modes
 
-
+ # yes we solely use rsa to encrypt the session key, and then use a symmetric cipher to encrypt the actual message.
 def encrypt_message(text, e, n, mode):
-    key = secrets.token_bytes(32)   # session key K
+    key = secrets.token_bytes(32)
     iv = secrets.token_bytes(32)
     data = text.encode('utf-8')
     if mode == "OFB":
@@ -17,7 +17,7 @@ def encrypt_message(text, e, n, mode):
     return {"mode": mode, "ek": ek, "iv": iv, "ct": ct}
 
 def decrypt_message(packet, d, n):
-    key = RSA.decrypt(packet["ek"], d, n).to_bytes(32, 'big')   # fixed 32 so a leading 0x00 byte isn't lost
+    key = RSA.decrypt(packet["ek"], d, n).to_bytes(32, 'big') 
     if packet["mode"] == "OFB":
         data = modes.ofb(packet["ct"], key, packet["iv"])
     elif packet["mode"] == "CFB":
