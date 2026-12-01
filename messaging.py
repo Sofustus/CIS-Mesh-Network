@@ -2,6 +2,7 @@ import secrets
 import RSA
 import modes
 
+
 def encrypt_message(text, e, n, mode):
     key = secrets.token_bytes(32)   # session key K
     iv = secrets.token_bytes(32)

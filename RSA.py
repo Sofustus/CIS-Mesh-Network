@@ -4,7 +4,6 @@
 #encrypt and decrypt the message using the keys
 # show the encrypted and decrypted message
 
-import random
 import secrets
 secret = secrets.SystemRandom()
 
@@ -26,7 +25,7 @@ def miller_rabin(n, k=20):
         r += 1
 
     for _ in range(k):
-        a = random.randint(2, n - 2)
+        a = secret.randint(2, n - 2)
         x = square_and_multiply(a, d, n)
         if x == 1 or x == n - 1:
             continue
@@ -60,8 +59,6 @@ def gcd(a, b):
 def mod_inverse(e, phi):
     original_phi = phi
     x0, x1 = 0, 1
-    if phi == 1:
-        return 0
     while e > 1:
         q = e // phi
         e, phi = phi, e % phi
@@ -86,15 +83,6 @@ def generate_keys(key_size):
     return (e, d, n)
 
 # print(generate_keys(256))
-
-# i need to split the message into chunks 64 bits long and then encrypt each chunk separately. It also needs to pad the message with zeros to make it a multiple of 64 bits long
-def message_preprocessing(message):
-    message_bytes = message.encode('utf-8')
-    message_int = int.from_bytes(message_bytes, 'big')
-    message_bin = bin(message_int)[2:]
-    message_bin = message_bin.zfill((len(message_bin) + 63) // 64 * 64)
-    chunks = [message_bin[i:i + 64] for i in range(0, len(message_bin), 64)]
-    return chunks
 
 def message_to_int(message):
     content = int.from_bytes(message.encode('utf-8'), 'big')
